@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1117">
+<title>XAUUSD · Analisi e segnali</title>
+<link rel="stylesheet" href="style.css">
+<!-- Lightweight Charts (CDN ufficiale, fallback automatico su unpkg) -->
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"
+        onerror="var s=document.createElement('script');s.src='https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js';document.head.appendChild(s);"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <h1>XAUUSD <span>Analisi &amp; Segnali</span></h1>
+      <div class="sub">Price action M1 su livelli · contesto M5/M30/H1 · solo analisi, nessun ordine</div>
+    </div>
+    <button id="expandBtn" class="ghost" type="button">Espandi grafico</button>
+  </header>
+
+  <main class="layout">
+    <!-- ================= GRAFICO ================= -->
+    <section id="chartCard" class="card chartCard">
+      <div class="chartHead">
+        <div class="asset"><b>XAUUSD</b><span class="dim"> · Oro / Dollaro</span></div>
+        <div class="feedLabel dim" id="feedLabel">—</div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tfs" id="tfbar" role="group" aria-label="Timeframe">
+          <button type="button" data-tf="1" class="tf on">M1</button>
+          <button type="button" data-tf="5" class="tf">M5</button>
+          <button type="button" data-tf="15" class="tf">M15</button>
+          <button type="button" data-tf="30" class="tf">M30</button>
+          <button type="button" data-tf="60" class="tf">H1</button>
+        </div>
+        <div class="utils">
+          <button type="button" id="reloadBtn" class="ghost">Ricarica</button>
+          <button type="button" id="centerBtn" class="ghost">Centra zone</button>
+          <button type="button" id="collapseBtn" class="ghost only-expanded">Chiudi</button>
+        </div>
+      </div>
+
+      <p class="legend"><span class="g">BUY</span> / <span class="r">SELL</span>: fasce da confermare · freccia = setup DEMO · Tocca il grafico per leggere il prezzo preciso</p>
+
+      <div class="chartWrap" id="chartWrap">
+        <div id="chart"></div>
+        <canvas id="overlay"></canvas>
+        <div id="readout" class="readout"></div>
+        <div id="chartMsg" class="chartMsg"></div>
+      </div>
+    </section>
+
+    <!-- ================= PANNELLO STRATEGIA ================= -->
+    <aside class="card side">
+      <div class="eyebrow">STRATEGIA</div>
+      <div id="stateMain" class="stateMain dim">—</div>
+      <div id="stateSub" class="stateSub"></div>
+      <div id="ctxPills" class="pills"></div>
+
+      <div class="kv">
+        <div>Stato orari / sessione</div><div id="fSession">—</div>
+        <div>Ostacolo</div><div id="fObs">—</div>
+        <div id="fDirLabel">Ingresso BUY / SELL</div><div id="fEntry">—</div>
+        <div>Stop loss</div><div id="fSl">—</div>
+        <div>Take profit</div><div id="fTp">—</div>
+        <div>RR netto stimato</div><div id="fRr">—</div>
+        <div>Lotti consigliati (rischio demo)</div><div id="fLots">—</div>
+        <div>Connessione</div><div id="fConn">—</div>
+      </div>
+
+      <button id="followBtn" class="primary" type="button" disabled>Seguo questo trade</button>
+      <div id="followBox" class="followBox"></div>
+      <p class="note">Modalità paper/demo salvata sul tuo dispositivo. Avviso sonoro e notifica a TP / SL. Nessun ordine viene mai inviato a un broker.</p>
+
+      <details>
+        <summary>Regole della strategia</summary>
+        <ul class="rules">
+          <li><b>Candela M1 forte</b> (ATR 14): corpo ≥ 0.8 ATR e ≥ 65% del range, chiusura nell'ultimo 20% del range. Oppure <b>rifiuto forte</b> su un livello: ombra che penetra la zona e viene riassorbita (≥ 60% del range) con chiusura netta fuori dalla zona.</li>
+          <li><b>BUY</b>: candela forte su supporto o rottura confermata di una resistenza, coerente con il contesto M5/M30/H1. <b>SELL</b>: regola speculare. È ammessa anche la ripresa dopo pullback nella zona di ritracciamento dell'ultimo impulso.</li>
+          <li><b>Zone</b>: pivot di M1, M5, M30 e H1 raggruppati in cluster e pesati per timeframe; la distanza dal prezzo è aggiornata in tempo reale.</li>
+          <li><b>Stop</b> oltre lo swing locale + micro-buffer. <b>Target breve</b> 1.5–2.0 USD valido solo se (Target − spread) / (Rischio + spread) ≥ 1.5; altrimenti <b>target esteso</b> 3–4 USD con lo stesso criterio.</li>
+          <li><b>AREA CONTESA</b>: nessun segnale se un livello opposto (M1/M5/M30, H1 come muro) ostacola target, costi e rischio, o se supporto e resistenza sono troppo compressi. SL e TP non vengono mai spostati artificialmente.</li>
+          <li><b>Filtri</b>: candele con range &gt; 2.8 ATR bloccate; non si insegue un prezzo già lontano dalla zona di origine; con feed assente o più vecchio di 15 s gli ingressi sono sospesi.</li>
+        </ul>
+        <p class="note">Regole sperimentali: da validare in paper trading. Nessuna garanzia di profitto.</p>
+      </details>
+
+      <details>
+        <summary>Connessione Feed &amp; Impostazioni</summary>
+        <div class="form">
+          <label for="srcSel">Sorgente dati</label>
+          <select id="srcSel">
+            <option value="binance">Cloud gratuito · Binance PAXG/USDT (≈ oro)</option>
+            <option value="api">Cloud API · XAU/USD (Twelve Data / Finnhub)</option>
+            <option value="mt5">Bridge locale MT5 · XAUUSD reale</option>
+            <option value="demo">Demo · dati simulati</option>
+          </select>
+
+          <div id="grpApi" class="grp">
+            <label for="provSel">Provider</label>
+            <select id="provSel"><option value="twelvedata">Twelve Data</option><option value="finnhub">Finnhub</option></select>
+            <label for="apiKey">API key</label>
+            <input id="apiKey" type="password" autocomplete="off" placeholder="la tua chiave (resta solo nel tuo browser)">
+            <label for="pollSec">Aggiornamento (secondi)</label>
+            <input id="pollSec" type="number" min="10" step="5" value="20">
+          </div>
+
+          <div id="grpMt5" class="grp">
+            <label for="bridgeUrl">URL bridge (localhost o tunnel Cloudflare)</label>
+            <input id="bridgeUrl" type="text" placeholder="http://localhost:8765" autocomplete="off">
+            <label for="bridgeToken">Token del bridge (opzionale)</label>
+            <input id="bridgeToken" type="password" autocomplete="off" placeholder="BRIDGE_TOKEN">
+          </div>
+
+          <button id="applySrc" type="button" class="ghost">Applica e riconnetti</button>
+          <p id="srcNote" class="note"></p>
+
+          <hr>
+          <label class="chk"><input id="soundOn" type="checkbox" checked> Avvisi sonori attivi</label>
+          <label for="capital">Capitale demo (USD)</label>
+          <input id="capital" type="number" min="1" step="100" value="1000">
+          <label for="riskPct">Rischio per trade (%)</label>
+          <input id="riskPct" type="number" min="0.1" step="0.1" value="1">
+          <label for="contract">Contract size (oz per lotto)</label>
+          <input id="contract" type="number" min="1" step="1" value="100">
+          <label for="spreadFb">Spread stimato se assente (USD)</label>
+          <input id="spreadFb" type="number" min="0" step="0.05" value="0.40">
+
+          <hr>
+          <div class="eyebrow">PARAMETRI STRATEGIA</div>
+          <div id="stratSettings" class="form"></div>
+          <div class="row2"><button id="applyStrat" type="button" class="ghost">Applica</button><button id="resetStrat" type="button" class="ghost">Default</button></div>
+        </div>
+      </details>
+
+      <details open>
+        <summary>Backtest sullo storico caricato</summary>
+        <div id="stats" class="stats"></div>
+        <table id="sigTable"></table>
+        <p class="note">Simulazione a candele M1 chiuse con spread impostato; se SL e TP cadono nella stessa candela conta lo SL. Non è una garanzia di risultati futuri.</p>
+      </details>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <div id="fBook">BID — · ASK — · spread — USD</div>
+    <div id="fFeed" class="dim">Feed: —</div>
+    <div class="dim">Nessun ordine automatico · solo uso analisi/demo</div>
+  </footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
